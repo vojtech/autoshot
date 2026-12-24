@@ -30,22 +30,15 @@ make publish-all
 ```
 
 ### 2. Configure Plugin Repositories (`settings.gradle.kts`)
-To consume the published artifacts, configure the GitHub Packages Maven repository in your `settings.gradle.kts`. Note that GitHub Packages requires authentication (username + Personal Access Token) to resolve dependencies even for public packages:
+Released versions (`dev.fediim:*`) publish to **Maven Central** (`mavenCentral()`, no credentials required). For `-SNAPSHOT` builds or local development, you can also include GitHub Packages or `mavenLocal()`:
 
 ```kotlin
 pluginManagement {
     repositories {
-        maven {
-            url = uri("https://maven.pkg.github.com/vojtech/autoshot")
-            credentials {
-                username = "your-github-username"
-                password = "your-github-personal-access-token" // PAT with read:packages scope
-            }
-        }
-        mavenLocal() // For local development
         google()
         mavenCentral()
         gradlePluginPortal()
+        mavenLocal() // For local development
     }
 }
 
@@ -54,15 +47,18 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven {
-            url = uri("https://maven.pkg.github.com/vojtech/autoshot")
-            credentials {
-                username = "your-github-username"
-                password = "your-github-personal-access-token"
-            }
-        }
         mavenLocal() // For local development
     }
+}
+```
+
+For `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/vojtech/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
+
+```kotlin
+maven {
+    name = "GitHubPackages"
+    url = uri("https://maven.pkg.github.com/vojtech/autoshot")
+    credentials(PasswordCredentials::class)
 }
 ```
 
@@ -77,9 +73,9 @@ android.experimental.testSuiteSupport=true
 Configure AGP 9.5+, the screenshot validation API/engine version, and the AutoShot plugin:
 ```toml
 [versions]
-agp = "9.5.1"
-screenshot = "0.0.1-alpha16"
-screenshot-validation-api = "0.0.1-alpha16"
+agp = "9.5.3"
+screenshot = "0.0.1-alpha18"
+screenshot-validation-api = "0.0.1-alpha18"
 
 [libraries]
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot-validation-api" }
@@ -87,7 +83,7 @@ screenshot-validation-api = { group = "com.android.tools.screenshot", name = "sc
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-fediim-autoshot = { id = "com.fediim.plugin.autoshot", version = "1.0.0-alpha02" }
+fediim-autoshot = { id = "dev.fediim.plugin.autoshot", version = "1.0.0-alpha02" }
 ```
 
 ### 5. Apply the Plugin
@@ -108,7 +104,7 @@ autoshot {
 
     // Optional AGP test suite overrides:
     // suiteName.set("screenshotTest")
-    // engineVersion.set("0.0.1-alpha16")
+    // engineVersion.set("0.0.1-alpha18")
     // targetVariants.set(listOf("debug"))
     // imageDifferenceThreshold.set(0.01f)
 }
@@ -180,7 +176,7 @@ autoshot \
 
 **Using raw JAR directly:**
 ```bash
-java -cp autoshot-processor.jar com.fediim.autoshot.processor.CliMain \
+java -cp autoshot-processor.jar dev.fediim.autoshot.processor.CliMain \
   --sources "src/main/kotlin,src/debug/kotlin" \
   --output "build/generated/autoshot/debug/kotlin" \
   --custom-annotations "com.example.MyCustomPreview" \
@@ -199,7 +195,7 @@ autoshot \
 
 **Using raw JAR directly:**
 ```bash
-java -cp autoshot-processor.jar com.fediim.autoshot.processor.CliMain \
+java -cp autoshot-processor.jar dev.fediim.autoshot.processor.CliMain \
   --metadata "build/generated/ksp/debug/resources/autoshot_metadata.txt" \
   --output "build/generated/autoshot/debug/kotlin" \
   --visibility-report "build/generated/autoshot/visibility_report.txt"
@@ -248,3 +244,32 @@ If you have private previews that you want to include in screenshot testing, run
 ./gradlew updatePreviewVisibility
 ```
 This task reads the visibility report and automatically changes the visibility of your private preview functions to `internal` in your source files.
+
+---
+
+## Publishing
+
+All published artifacts share the `dev.fediim` Maven group (`fediim.dev` namespace) and `VERSION_NAME` in `gradle.properties` and `build-logic/gradle.properties`:
+
+| Artifact | Coordinates |
+|---|---|
+| Annotations | `dev.fediim:autoshot-annotation:<VERSION_NAME>` |
+| KSP & CLI Processor | `dev.fediim:autoshot-processor:<VERSION_NAME>` |
+| Gradle Plugin | `dev.fediim:autoshot-plugin:<VERSION_NAME>` (plugin ID `dev.fediim.plugin.autoshot`) |
+
+### Local & Reposilite Publishing
+```bash
+# Publish all artifacts to mavenLocal (~/.m2)
+make publish-local
+
+# Publish to Reposilite (uses REPOSILITE_URL / REPOSILITE_USERNAME / REPOSILITE_TOKEN)
+make publish-reposilite
+```
+
+### CI Publishing Workflows
+- **Releases (`.github/workflows/publish-release.yml`)**: Triggered on `v<VERSION_NAME>` tags (or `workflow_dispatch`). Verifies formatting, tests, and POM metadata, then publishes signed releases to **Maven Central** (gated by the `maven-central` GitHub environment), mirrors to **GitHub Packages** and optionally **Reposilite**, creates the GitHub Release, and updates `Formula/autoshot.rb`.
+- **Snapshots (`.github/workflows/publish-snapshot.yml`)**: Manual `workflow_dispatch` on `main` when `VERSION_NAME` ends in `-SNAPSHOT`. Publishes unsigned snapshots to **GitHub Packages** and optionally **Reposilite**.
+
+Configure the following secrets in the `maven-central` GitHub environment (same convention as `anysdui-kmp`):
+- `MAVEN_CENTRAL_USERNAME` / `MAVEN_CENTRAL_PASSWORD`
+- `SIGNING_IN_MEMORY_KEY` / `SIGNING_IN_MEMORY_KEY_PASSWORD` / `SIGNING_IN_MEMORY_KEY_ID` (optional)

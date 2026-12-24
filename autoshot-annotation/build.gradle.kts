@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.KotlinJvm
+import com.vanniktech.maven.publish.SourcesJar
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.vanniktech.mavenPublish)
     alias(libs.plugins.dokka)
 }
-
-val artifactId = "autoshot-annotation"
-group = "com.fediim"
-version = libs.versions.autoshot.annotation.get()
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -36,48 +36,11 @@ dependencies {
 }
 
 mavenPublishing {
-//    publishToMavenCentral()
-
-//    signAllPublications()
-
-    coordinates(group.toString(), artifactId, version.toString())
-
-    pom {
-        name = "AutoShot Annotations"
-        description = "Defines the core annotations and API used by the AutoShot processor to identify and configure Composable targets for screenshot generation."
-        inceptionYear = "2025"
-        url = "https://github.com/"
-        licenses {
-            license {
-                name = "The Apache License, Version 2.0"
-                url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
-                distribution = "http://www.apache.org/licenses/LICENSE-2.0.txt"
-            }
-        }
-        developers {
-            developer {
-                id = "vojtech"
-                name = "Vojtech Hrdina"
-                url = "https://github.com/vojtech"
-            }
-        }
-        scm {
-            url.set("https://github.com/vojtech/mylibrary/")
-            connection.set("scm:git:git://github.com/vojtech/mylibrary.git")
-            developerConnection.set("scm:git:ssh://git@github.com/vojtech/mylibrary.git")
-        }
-    }
-}
-
-publishing {
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/vojtech/autoshot")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR") ?: System.getProperty("gpr.user")
-                password = System.getenv("GITHUB_TOKEN") ?: System.getProperty("gpr.key")
-            }
-        }
-    }
+    configure(
+        KotlinJvm(
+            javadocJar = JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
+            sourcesJar = SourcesJar.Sources(),
+        ),
+    )
+    publishToMavenCentral()
 }

@@ -3,7 +3,7 @@ compileSdk = "37"
 kotlinCompileTestingKsp = "1.6.0"
 targetSdk = "36"
 minSdk = "28"
-agp = "9.5.1"
+agp = "9.5.3"
 kotlin = "2.4.0"
 coreKtx = "1.19.0"
 junit = "4.13.2"
@@ -14,8 +14,8 @@ dokka = "2.2.0"
 ktlint = "14.2.0"
 mockk = "1.14.11"
 coroutines = "1.11.0"
-screenshot = "0.0.1-alpha16"
-screenshot-validation-api = "0.0.1-alpha16"
+screenshot = "0.0.1-alpha18"
+screenshot-validation-api = "0.0.1-alpha18"
 vanniktechMavenPublish = "0.37.0"
 autoshot-processor = "1.0.0-alpha02"
 autoshot-annotation = "1.0.0-alpha02"
@@ -39,8 +39,8 @@ dokka-core = { group = "org.jetbrains.dokka", name = "dokka-core", version.ref =
 dokka-base = { group = "org.jetbrains.dokka", name = "dokka-base", version.ref = "dokka" }
 kotlin-compile-testing-ksp = { module = "com.github.tschuchortdev:kotlin-compile-testing-ksp", version.ref = "kotlinCompileTestingKsp" }
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot-validation-api" }
-autoshot-processor = { group = "com.fediim", name = "autoshot-processor", version.ref = "autoshot-processor" }
-autoshot-annotation = { group = "com.fediim", name = "autoshot-annotation", version.ref = "autoshot-annotation" }
+autoshot-processor = { group = "dev.fediim", name = "autoshot-processor", version.ref = "autoshot-processor" }
+autoshot-annotation = { group = "dev.fediim", name = "autoshot-annotation", version.ref = "autoshot-annotation" }
 kotlinPoet = { group = "com.squareup", name = "kotlinpoet", version.ref = "kotlinPoet" }
 kotlinPoetKsp = { group = "com.squareup", name = "kotlinpoet-ksp", version.ref = "kotlinPoet" }
 
@@ -62,11 +62,11 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
-fediim-android-application = { id = "com.fediim.plugin.android.application" }
-fediim-android-library = { id = "com.fediim.plugin.android.library" }
-fediim-android-compose = { id = "com.fediim.plugin.android.compose" }
-fediim-android-dokka = { id = "com.fediim.plugin.dokka" }
-fediim-screenshot = { id = "com.fediim.plugin.autoshot" }
-fediim-dokka = { id = "com.fediim.plugin.autoshot.docs.gfm" }
+fediim-android-application = { id = "dev.fediim.plugin.android.application" }
+fediim-android-library = { id = "dev.fediim.plugin.android.library" }
+fediim-android-compose = { id = "dev.fediim.plugin.android.compose" }
+fediim-android-dokka = { id = "dev.fediim.plugin.dokka" }
+fediim-screenshot = { id = "dev.fediim.plugin.autoshot" }
+fediim-dokka = { id = "dev.fediim.plugin.autoshot.docs.gfm" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 vanniktech-mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechMavenPublish" }

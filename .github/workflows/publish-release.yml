@@ -1,0 +1,226 @@
+name: publish-release
+
+# Publishes signed dev.fediim release artifacts to Maven Central (and mirrors them to
+# GitHub Packages / optionally Reposilite) when tag v<VERSION_NAME> is pushed or dispatched.
+# Modeled after anysdui-kmp's publish-release workflow.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release (spotless, tests, publication)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify VERSION_NAME matches tag and is non-SNAPSHOT
+        env:
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          ROOT_VERSION=$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2-)
+          PLUGIN_VERSION=$(grep -E '^VERSION_NAME=' build-logic/gradle.properties | cut -d= -f2-)
+          if [[ -z "$ROOT_VERSION" || "$ROOT_VERSION" != "$PLUGIN_VERSION" ]]; then
+            echo "::error::VERSION_NAME mismatch between gradle.properties ($ROOT_VERSION) and build-logic/gradle.properties ($PLUGIN_VERSION)"
+            exit 1
+          fi
+          if [[ "$ROOT_VERSION" == *-SNAPSHOT ]]; then
+            echo "::error::Release VERSION_NAME must not end with -SNAPSHOT (got $ROOT_VERSION)"
+            exit 1
+          fi
+          if [[ "$RELEASE_REF" == refs/tags/v* && "$RELEASE_TAG" != "v$ROOT_VERSION" ]]; then
+            echo "::error::Tag $RELEASE_TAG does not match VERSION_NAME ($ROOT_VERSION)"
+            exit 1
+          fi
+          echo "Verified release version: $ROOT_VERSION"
+
+      - name: Run Spotless Check
+        run: ./gradlew --init-script gradle/init.gradle.kts spotlessCheck --console=plain
+
+      - name: Publish to Maven Local and verify POM metadata
+        run: |
+          ./gradlew publishToMavenLocal :build-logic:autoshot-plugin:publishToMavenLocal --console=plain
+          VERSION=$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2-)
+          M2="$HOME/.m2/repository"
+          for art in autoshot-annotation autoshot-processor autoshot-plugin; do
+            POM="$M2/dev/fediim/$art/$VERSION/$art-$VERSION.pom"
+            test -f "$POM" || { echo "::error::Missing POM $POM"; exit 1; }
+            for tag in "<name>" "<description>" "<url>" "<licenses>" "<developers>" "<scm>"; do
+              grep -q "$tag" "$POM" || { echo "::error::Missing $tag in $POM"; exit 1; }
+            done
+            test -f "$M2/dev/fediim/$art/$VERSION/$art-$VERSION-sources.jar" || { echo "::error::Missing sources jar for $art"; exit 1; }
+            test -f "$M2/dev/fediim/$art/$VERSION/$art-$VERSION-javadoc.jar" || { echo "::error::Missing javadoc jar for $art"; exit 1; }
+          done
+          MARKER_POM="$M2/dev/fediim/plugin/autoshot/dev.fediim.plugin.autoshot.gradle.plugin/$VERSION/dev.fediim.plugin.autoshot.gradle.plugin-$VERSION.pom"
+          test -f "$MARKER_POM" || { echo "::error::Missing Gradle plugin marker POM $MARKER_POM"; exit 1; }
+
+      - name: Run Build and Tests
+        run: ./gradlew check --console=plain
+
+  publish:
+    name: Publish signed release to Maven Central
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: maven-central
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Publish signed release to Maven Central
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signAllPublications: 'true'
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
+          SIGNING_IN_MEMORY_KEY_ID: ${{ secrets.SIGNING_IN_MEMORY_KEY_ID }}
+        run: |
+          if [[ -n "${SIGNING_IN_MEMORY_KEY_ID:-}" ]]; then
+            export ORG_GRADLE_PROJECT_signingInMemoryKeyId="$SIGNING_IN_MEMORY_KEY_ID"
+          fi
+          ./gradlew publishAndReleaseToMavenCentral :build-logic:autoshot-plugin:publishAndReleaseToMavenCentral --no-configuration-cache --console=plain
+
+      - name: Mirror release to GitHub Packages (optional)
+        env:
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ -n "${ORG_GRADLE_PROJECT_GitHubPackagesUsername:-}" && -n "${ORG_GRADLE_PROJECT_GitHubPackagesPassword:-}" ]]; then
+            ./gradlew publishAllPublicationsToGitHubPackagesRepository :build-logic:autoshot-plugin:publishAllPublicationsToGitHubPackagesRepository --no-configuration-cache --console=plain
+          else
+            echo "Skipping GitHub Packages mirror: credentials not present"
+          fi
+
+      - name: Mirror release to Reposilite (optional)
+        env:
+          REPOSILITE_URL: ${{ secrets.REPOSILITE_URL }}
+          REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}
+          REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_TOKEN }}
+        run: |
+          if [[ -n "${REPOSILITE_URL:-}" && -n "${REPOSILITE_USERNAME:-}" && -n "${REPOSILITE_TOKEN:-}" ]]; then
+            ./gradlew publishAllPublicationsToReposiliteRepository :build-logic:autoshot-plugin:publishAllPublicationsToReposiliteRepository --no-configuration-cache --console=plain
+          else
+            echo "Skipping Reposilite mirror: REPOSILITE_URL or credentials not configured"
+          fi
+
+  github-release:
+    name: Create GitHub Release and update Homebrew Formula
+    needs: [verify, publish]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Release Artifacts
+        run: |
+          ./gradlew :autoshot-annotation:assemble :autoshot-processor:assemble :autoshot-processor:fatJar :build-logic:autoshot-plugin:assemble --console=plain
+          mkdir -p release-artifacts
+          cp autoshot-annotation/build/libs/*.jar release-artifacts/
+          cp autoshot-processor/build/libs/*.jar release-artifacts/
+          cp build-logic/autoshot-plugin/build/libs/*.jar release-artifacts/
+
+      - name: Determine prerelease flag
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          case "$RELEASE_TAG" in
+            *-alpha*|*-beta*|*-rc*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*
+          draft: false
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update Homebrew Formula
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          JAR_PATH=$(ls autoshot-processor/build/libs/*-standalone.jar)
+          SHA256=$(sha256sum "$JAR_PATH" | awk '{print $1}')
+
+          python3 -c '
+          import sys, re
+          version, sha256 = sys.argv[1], sys.argv[2]
+          with open("Formula/autoshot.rb", "r") as f:
+              content = f.read()
+          content = re.sub(
+              r"url \"https://github\.com/vojtech/(?:screenshot-test-automator|autoshot)/releases/download/v[^\"\s]+/autoshot-processor-[^\"\s]+-standalone\.jar\"",
+              f"url \"https://github.com/vojtech/autoshot/releases/download/v{version}/autoshot-processor-{version}-standalone.jar\"",
+              content,
+          )
+          content = re.sub(
+              r"sha256 \"[0-9a-fA-F]{64}\"",
+              f"sha256 \"{sha256}\"",
+              content,
+          )
+          with open("Formula/autoshot.rb", "w") as f:
+              f.write(content)
+          ' "$VERSION" "$SHA256"
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/autoshot.rb
+          git commit -m "Update Homebrew formula to v$VERSION [skip ci]" || echo "No changes to commit"
+          git push origin HEAD:main

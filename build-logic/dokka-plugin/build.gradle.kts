@@ -18,7 +18,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.fediim"
+group = "dev.fediim"
 version = "1.0.0"
 
 java {
@@ -37,7 +37,7 @@ dependencies {
 gradlePlugin {
     plugins {
         register("dokka") {
-            id = "com.fediim.plugin.dokka"
+            id = "dev.fediim.plugin.dokka"
             implementationClass = "DokkaConventionPlugin"
             displayName = "Fediim Dokka Plugin"
             description = "Convention plugin for Dokka"

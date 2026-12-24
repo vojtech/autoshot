@@ -23,7 +23,7 @@ Ensure the following configurations exist:
 2. `libs.versions.toml` contains AGP 9.5+ and AutoShot (no standalone `com.android.compose.screenshot` plugin is needed):
    ```toml
    [plugins]
-   fediim-autoshot = { id = "com.fediim.plugin.autoshot", version = "1.0.0-alpha02" }
+   fediim-autoshot = { id = "dev.fediim.plugin.autoshot", version = "1.0.0-alpha02" }
    ```
 3. The plugin is applied to the module-level `build.gradle.kts`:
    ```kotlin
@@ -36,7 +36,7 @@ Ensure the following configurations exist:
    autoshot {
        useKsp.set(true)
        // suiteName.set("screenshotTest")
-       // engineVersion.set("0.0.1-alpha16")
+       // engineVersion.set("0.0.1-alpha18")
        // targetVariants.set(listOf("debug"))
        // imageDifferenceThreshold.set(0.01f)
    }
@@ -81,7 +81,7 @@ If you do not want to use AutoShot to generate the test wrappers, you can write 
 
 ### Annotation Requirements
 For the test runner to pick up and execute a test method, it must meet these criteria:
-1. Located in the screenshot test suite source set (`src/<suiteName>/kotlin/`, default `src/screenshotTest/kotlin/`), with `com.android.tools.screenshot:screenshot-validation-api` added to the suite's `dependencies.implementation` (or configured automatically by `com.fediim.plugin.autoshot`).
+1. Located in the screenshot test suite source set (`src/<suiteName>/kotlin/`, default `src/screenshotTest/kotlin/`), with `com.android.tools.screenshot:screenshot-validation-api` added to the suite's `dependencies.implementation` (or configured automatically by `dev.fediim.plugin.autoshot`).
 2. Annotated with `@com.android.tools.screenshot.PreviewTest`.
 3. Annotated with `@androidx.compose.runtime.Composable`.
 4. Annotated with a Compose preview annotation (e.g., `@androidx.compose.ui.tooling.preview.Preview` or `@androidx.compose.ui.tooling.preview.PreviewLightDark`).
