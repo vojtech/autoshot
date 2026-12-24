@@ -19,10 +19,10 @@ plugins {
 }
 
 android {
-    namespace = "com.fediim.autoshot.sample"
+    namespace = "dev.fediim.autoshot.sample"
 
     defaultConfig {
-        applicationId = "com.fediim.autoshot.sample"
+        applicationId = "dev.fediim.autoshot.sample"
         versionCode = 1
         versionName = "1.0"
 

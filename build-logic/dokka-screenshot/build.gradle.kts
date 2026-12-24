@@ -18,7 +18,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.fediim"
+group = "dev.fediim"
 version = "1.0.0"
 
 java {
@@ -34,7 +34,7 @@ kotlin {
 gradlePlugin {
     plugins {
         register("AutoshotDocsGFM") {
-            id = "com.fediim.plugin.autoshot.docs.gfm"
+            id = "dev.fediim.plugin.autoshot.docs.gfm"
             implementationClass = "AutoshotDocsGfmPlugin"
             displayName = "Fediim Dokka Plugin"
             description = "Convention plugin for Dokka"

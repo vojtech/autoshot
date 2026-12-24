@@ -1,4 +1,4 @@
-.PHONY: publish-plugins publish-processor publish-all
+.PHONY: publish-plugins publish-processor publish-annotation publish-all publish-local publish-reposilite format publish-docs update test-screenshots dokka
 
 # Publish all build-logic plugins to Maven Local
 publish-plugins:
@@ -18,8 +18,15 @@ publish-processor:
 publish-annotation:
 	./gradlew :autoshot-annotation:publishToMavenLocal
 
-# Publish everything
+# Publish everything to Maven Local
 publish-all: publish-processor publish-annotation publish-plugins
+
+# Alias matching anysdui-kmp convention
+publish-local: publish-all
+
+# Publish all Maven artifacts to Reposilite
+publish-reposilite:
+	./gradlew publishAllPublicationsToReposiliteRepository :build-logic:autoshot-plugin:publishAllPublicationsToReposiliteRepository --no-configuration-cache
 
 # Apply Spotless formatting
 format:
@@ -36,7 +43,6 @@ update:
 # Verify screenshots
 test-screenshots:
 	./gradlew :example:autoshot-basic:testDebugScreenshotTestDefaultTestSuite
-
 
 # Generate dokka
 dokka:

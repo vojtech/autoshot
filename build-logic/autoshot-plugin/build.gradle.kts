@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import com.vanniktech.maven.publish.GradlePlugin
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
+
 plugins {
     `kotlin-dsl`
-    `maven-publish`
+    alias(libs.plugins.vanniktech.mavenPublish)
 }
-
-group = "com.fediim"
-version = libs.versions.autoshot.plugin.get()
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -38,7 +39,7 @@ dependencies {
 gradlePlugin {
     plugins {
         register("screenshot") {
-            id = "com.fediim.plugin.autoshot"
+            id = "dev.fediim.plugin.autoshot"
             implementationClass = "AutoShotConventionPlugin"
             displayName = "Fediim Screenshot Test Plugin"
             description = "Automates setup for Compose screenshot testing with AGP test suites, KSP, and AutoShot"
@@ -46,15 +47,12 @@ gradlePlugin {
     }
 }
 
-publishing {
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/vojtech/autoshot")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR") ?: System.getProperty("gpr.user")
-                password = System.getenv("GITHUB_TOKEN") ?: System.getProperty("gpr.key")
-            }
-        }
-    }
+mavenPublishing {
+    configure(
+        GradlePlugin(
+            javadocJar = JavadocJar.Empty(),
+            sourcesJar = SourcesJar.Sources(),
+        ),
+    )
+    publishToMavenCentral()
 }

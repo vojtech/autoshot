@@ -21,9 +21,9 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import com.android.build.api.variant.Variant
 import com.android.build.api.variant.VariantBuilder
-import com.fediim.plugin.autoshot.AutoShotExtension
-import com.fediim.plugin.autoshot.AutoShotGenerateTask
-import com.fediim.plugin.autoshot.UpdatePreviewVisibilityTask
+import dev.fediim.plugin.autoshot.AutoShotExtension
+import dev.fediim.plugin.autoshot.AutoShotGenerateTask
+import dev.fediim.plugin.autoshot.UpdatePreviewVisibilityTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -310,10 +310,10 @@ class AutoShotConventionPlugin : Plugin<Project> {
 
     private companion object {
         const val DEFAULT_SUITE_NAME = "screenshotTest"
-        const val DEFAULT_ENGINE_VERSION = "0.0.1-alpha16"
+        const val DEFAULT_ENGINE_VERSION = "0.0.1-alpha18"
         const val DEFAULT_COMPOSE_BOM = "androidx.compose:compose-bom:2026.06.01"
-        const val DEFAULT_PROCESSOR = "com.fediim:autoshot-processor:1.0.0-alpha02"
-        const val DEFAULT_ANNOTATION = "com.fediim:autoshot-annotation:1.0.0-alpha02"
-        const val DEFAULT_VALIDATION_API = "com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16"
+        const val DEFAULT_PROCESSOR = "dev.fediim:autoshot-processor:1.0.0-alpha02"
+        const val DEFAULT_ANNOTATION = "dev.fediim:autoshot-annotation:1.0.0-alpha02"
+        const val DEFAULT_VALIDATION_API = "com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha18"
     }
 }

@@ -18,7 +18,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.fediim"
+group = "dev.fediim"
 version = "1.0.0"
 
 java {
@@ -38,7 +38,7 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidCompose") {
-            id = "com.fediim.plugin.android.compose"
+            id = "dev.fediim.plugin.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"
             displayName = "Fediim Android Compose Plugin"
             description = "Convention plugin for Android Compose"

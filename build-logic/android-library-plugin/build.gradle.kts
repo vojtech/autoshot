@@ -18,7 +18,7 @@ plugins {
     `maven-publish`
 }
 
-group = "com.fediim"
+group = "dev.fediim"
 version = "1.0.0"
 
 java {
@@ -38,7 +38,7 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidLibrary") {
-            id = "com.fediim.plugin.android.library"
+            id = "dev.fediim.plugin.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"
             displayName = "Fediim Android Library Plugin"
             description = "Convention plugin for Android Libraries"

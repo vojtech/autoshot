@@ -22,10 +22,10 @@ plugins {
 }
 
 android {
-    namespace = "com.fediim.feature"
+    namespace = "dev.fediim.feature"
 }
 
 autoshot {
     useKsp.set(true)
-    customAnnotations.set(listOf("com.fediim.feature.CustomAnnotation"))
+    customAnnotations.set(listOf("dev.fediim.feature.CustomAnnotation"))
 }

@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package com.fediim.autoshot.example
+package dev.fediim.autoshot.example
 
 // Import the Composable preview function to test
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
-import com.fediim.autoshot.example.MyWidgetPreview
+import dev.fediim.autoshot.example.MyWidgetPreview
 
 /**
  * Example of a manual screenshot test wrapper written without using AutoShot.

@@ -27,7 +27,7 @@ jobs:
         run: ./gradlew --init-script gradle/init.gradle.kts spotlessCheck
 
       - name: Publish to Maven Local
-        run: ./gradlew publishToMavenLocal
+        run: ./gradlew publishToMavenLocal :build-logic:autoshot-plugin:publishToMavenLocal
 
       - name: Run Build and Tests
         run: ./gradlew check
