@@ -134,7 +134,7 @@ jobs:
 
       - name: Mirror release to Reposilite (optional)
         env:
-          REPOSILITE_URL: ${{ vars.REPOSILITE_URL || secrets.REPOSILITE_URL }}
+          REPOSILITE_URL: ${{ secrets.REPOSILITE_URL }}
           REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}
           REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_TOKEN }}
         run: |

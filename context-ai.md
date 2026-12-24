@@ -38,7 +38,7 @@ AutoShot provides a dual-mode system to discover Compose `@Preview` functions an
 
 ### 1. Annotations (`autoshot-annotation`)
 - **`dev.fediim.autoshot.annotation.IgnorePreview`**: Annotate any `@Preview` function with `@IgnorePreview` to prevent AutoShot from generating screenshot wrappers for it.
-  - File Contract: [IgnorePreview.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/autoshot-annotation/src/main/kotlin/dev/fediim/autoshot/annotation/IgnorePreview.kt)
+  - File Contract: [IgnorePreview.kt](autoshot-annotation/src/main/kotlin/dev/fediim/autoshot/annotation/IgnorePreview.kt)
   ```kotlin
   @MustBeDocumented
   @Retention(AnnotationRetention.RUNTIME)
@@ -48,7 +48,7 @@ AutoShot provides a dual-mode system to discover Compose `@Preview` functions an
 
 ### 2. Standalone Parser & Generator CLI (`autoshot-processor`)
 - **`dev.fediim.autoshot.processor.CliMain`**: Entrypoint for Standalone source file scanning and KSP metadata parsing.
-  - File Contract: [CliMain.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/autoshot-processor/src/main/kotlin/dev/fediim/autoshot/processor/CliMain.kt)
+  - File Contract: [CliMain.kt](autoshot-processor/src/main/kotlin/dev/fediim/autoshot/processor/CliMain.kt)
   - Command Arguments:
     - `--sources <paths>`: Comma-separated paths to Kotlin source folders.
     - `--output <dir>`: Directory where generated wrappers should be written.
@@ -56,12 +56,12 @@ AutoShot provides a dual-mode system to discover Compose `@Preview` functions an
     - `--metadata <file>`: Path to `autoshot_metadata.txt` file (bypasses raw source scanning).
     - `--visibility-report <file>`: Path to output private preview visibility violations.
 - **`dev.fediim.autoshot.processor.Generator`**: Utility object writing top-level `@PreviewTest` Kotlin wrapper functions (`Test<FunctionName>`).
-  - File Contract: [Generator.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/autoshot-processor/src/main/kotlin/dev/fediim/autoshot/processor/Generator.kt)
+  - File Contract: [Generator.kt](autoshot-processor/src/main/kotlin/dev/fediim/autoshot/processor/Generator.kt)
   - Signature: `generate(packageName: String, sourceFileName: String, imports: List<String>, previewFunctions: List<PreviewFunctionInfo>, outputDir: File)`
 
 ### 3. Gradle Integration (`build-logic/autoshot-plugin`)
 - **`dev.fediim.plugin.autoshot.AutoShotExtension`**: DSL extension name `autoshot` in `build.gradle.kts`.
-  - File Contract: [AutoShotExtension.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/AutoShotExtension.kt)
+  - File Contract: [AutoShotExtension.kt](build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/AutoShotExtension.kt)
   - Properties:
     - `useKsp: Property<Boolean>` (Default: true if KSP is on classpath)
     - `customAnnotations: ListProperty<String>` (Custom Preview annotations to check)
@@ -70,11 +70,11 @@ AutoShot provides a dual-mode system to discover Compose `@Preview` functions an
     - `targetVariants: ListProperty<String>` (Target variants for the suite; defaults to `["debug"]` when empty)
     - `imageDifferenceThreshold: Property<Float>` (Optional image difference threshold in `0.0f..1.0f`)
 - **`dev.fediim.plugin.autoshot.AutoShotGenerateTask`**: Cacheable task calling `CliMain` to generate `@PreviewTest` wrappers.
-  - File Contract: [AutoShotGenerateTask.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/AutoShotGenerateTask.kt)
+  - File Contract: [AutoShotGenerateTask.kt](build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/AutoShotGenerateTask.kt)
 - **`dev.fediim.plugin.autoshot.UpdatePreviewVisibilityTask`**: Reads the visibility violation report and replaces `private fun` with `internal fun` for annotated previews.
-  - File Contract: [UpdatePreviewVisibilityTask.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/UpdatePreviewVisibilityTask.kt)
+  - File Contract: [UpdatePreviewVisibilityTask.kt](build-logic/autoshot-plugin/src/main/kotlin/dev/fediim/plugin/autoshot/UpdatePreviewVisibilityTask.kt)
 - **`AutoShotConventionPlugin`**: Configures AGP `testOptions.screenshotTests` suites, suite dependencies, and KSP/standalone wrapper generation.
-  - File Contract: [AutoShotConventionPlugin.kt](file:///Users/vojtechhrdina/Developer/android-workspace/screenshot-test-automator/build-logic/autoshot-plugin/src/main/kotlin/AutoShotConventionPlugin.kt)
+  - File Contract: [AutoShotConventionPlugin.kt](build-logic/autoshot-plugin/src/main/kotlin/AutoShotConventionPlugin.kt)
 
 ---
 

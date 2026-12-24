@@ -37,38 +37,41 @@ subprojects {
                     providers
                         .gradleProperty("reposilite.url")
                         .orElse(providers.environmentVariable("REPOSILITE_URL"))
-                        .getOrElse("http://ntcserver-macmini:8083")
-                        .trimEnd('/')
-                val publishVersion =
-                    providers
-                        .gradleProperty("VERSION_NAME")
-                        .orElse(provider { version.toString() })
-                        .get()
-                val reposiliteTargetUrl =
-                    if (publishVersion.endsWith("-SNAPSHOT")) {
-                        "$reposiliteBaseUrl/snapshots"
-                    } else {
-                        "$reposiliteBaseUrl/releases"
+                        .orNull
+                        ?.trim()
+                        ?.trimEnd('/')
+                if (!reposiliteBaseUrl.isNullOrEmpty()) {
+                    val publishVersion =
+                        providers
+                            .gradleProperty("VERSION_NAME")
+                            .orElse(provider { version.toString() })
+                            .get()
+                    val reposiliteTargetUrl =
+                        if (publishVersion.endsWith("-SNAPSHOT")) {
+                            "$reposiliteBaseUrl/snapshots"
+                        } else {
+                            "$reposiliteBaseUrl/releases"
+                        }
+                    maven {
+                        name = "Reposilite"
+                        url = uri(reposiliteTargetUrl)
+                        isAllowInsecureProtocol = reposiliteTargetUrl.startsWith("http://")
+                        credentials {
+                            username =
+                                providers
+                                    .gradleProperty("reposilite.user")
+                                    .orElse(providers.gradleProperty("ReposiliteUsername"))
+                                    .orElse(providers.environmentVariable("REPOSILITE_USERNAME"))
+                                    .orNull
+                            password =
+                                providers
+                                    .gradleProperty("reposilite.token")
+                                    .orElse(providers.gradleProperty("ReposilitePassword"))
+                                    .orElse(providers.environmentVariable("REPOSILITE_TOKEN"))
+                                    .orNull
+                        }
+                        authentication { create<BasicAuthentication>("basic") }
                     }
-                maven {
-                    name = "Reposilite"
-                    url = uri(reposiliteTargetUrl)
-                    isAllowInsecureProtocol = reposiliteTargetUrl.startsWith("http://")
-                    credentials {
-                        username =
-                            providers
-                                .gradleProperty("reposilite.user")
-                                .orElse(providers.gradleProperty("ReposiliteUsername"))
-                                .orElse(providers.environmentVariable("REPOSILITE_USERNAME"))
-                                .orNull
-                        password =
-                            providers
-                                .gradleProperty("reposilite.token")
-                                .orElse(providers.gradleProperty("ReposilitePassword"))
-                                .orElse(providers.environmentVariable("REPOSILITE_TOKEN"))
-                                .orNull
-                    }
-                    authentication { create<BasicAuthentication>("basic") }
                 }
             }
         }
