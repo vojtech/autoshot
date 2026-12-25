@@ -30,7 +30,7 @@ subprojects {
             repositories {
                 maven {
                     name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/vojtech/autoshot")
+                    url = uri("https://maven.pkg.github.com/fediim-dev/autoshot")
                     credentials(PasswordCredentials::class)
                 }
                 val reposiliteBaseUrl =

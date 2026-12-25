@@ -52,12 +52,12 @@ dependencyResolutionManagement {
 }
 ```
 
-For `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/vojtech/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
+For `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
 
 ```kotlin
 maven {
     name = "GitHubPackages"
-    url = uri("https://maven.pkg.github.com/vojtech/autoshot")
+    url = uri("https://maven.pkg.github.com/fediim-dev/autoshot")
     credentials(PasswordCredentials::class)
 }
 ```
@@ -150,18 +150,18 @@ If you prefer to bypass the Gradle plugin completely, you can install and use th
 You can install the CLI tool using Homebrew:
 
 ```bash
-brew install vojtech/autoshot/autoshot
+brew install fediim-dev/autoshot/autoshot
 ```
 
 Or tap the repository first:
 
 ```bash
-brew tap vojtech/autoshot
+brew tap fediim-dev/autoshot
 brew install autoshot
 ```
 
 #### Via Manual Download
-Alternatively, download the standalone JAR directly from the [releases page](https://github.com/vojtech/autoshot/releases) and execute it using Java.
+Alternatively, download the standalone JAR directly from the [releases page](https://github.com/fediim-dev/autoshot/releases) and execute it using Java.
 
 ### Option A: Standalone Mode (Source Scan)
 

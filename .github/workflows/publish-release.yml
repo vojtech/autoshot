@@ -206,8 +206,8 @@ jobs:
           with open("Formula/autoshot.rb", "r") as f:
               content = f.read()
           content = re.sub(
-              r"url \"https://github\.com/vojtech/(?:screenshot-test-automator|autoshot)/releases/download/v[^\"\s]+/autoshot-processor-[^\"\s]+-standalone\.jar\"",
-              f"url \"https://github.com/vojtech/autoshot/releases/download/v{version}/autoshot-processor-{version}-standalone.jar\"",
+              r"url \"https://github\.com/(?:vojtech|fediim-dev)/(?:screenshot-test-automator|autoshot)/releases/download/v[^\"\s]+/autoshot-processor-[^\"\s]+-standalone\.jar\"",
+              f"url \"https://github.com/fediim-dev/autoshot/releases/download/v{version}/autoshot-processor-{version}-standalone.jar\"",
               content,
           )
           content = re.sub(
