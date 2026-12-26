@@ -119,7 +119,8 @@ jobs:
           if [[ -n "${SIGNING_IN_MEMORY_KEY_ID:-}" ]]; then
             export ORG_GRADLE_PROJECT_signingInMemoryKeyId="$SIGNING_IN_MEMORY_KEY_ID"
           fi
-          ./gradlew publishAndReleaseToMavenCentral :build-logic:autoshot-plugin:publishAndReleaseToMavenCentral --no-configuration-cache --console=plain
+          ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache --console=plain
+          ./gradlew :build-logic:autoshot-plugin:publishAndReleaseToMavenCentral --no-configuration-cache --console=plain
 
       - name: Mirror release to GitHub Packages (optional)
         env:
