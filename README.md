@@ -23,14 +23,8 @@ AutoShot supports two modes of execution for generating test files:
 
 ## Getting Started
 
-### 1. Publish to Maven Local
-To use the tools in your project, publish the binaries locally:
-```bash
-make publish-all
-```
-
-### 2. Configure Plugin Repositories (`settings.gradle.kts`)
-Released versions (`dev.fediim:*`) publish to **Fediim Reposilite** (`https://maven.fediim.dev/releases`, public read, no credentials required) and **Maven Central** (`mavenCentral()`). Add the public Reposilite repository to both `pluginManagement` and `dependencyResolutionManagement`:
+### 1. Configure Repositories (`settings.gradle.kts`)
+Released versions (`dev.fediim:*` and the `dev.fediim.plugin.autoshot` Gradle plugin) are publicly available from **Fediim Maven** (`https://maven.fediim.dev/releases`, public read, no credentials required). Add it to both `pluginManagement` and `dependencyResolutionManagement`:
 
 ```kotlin
 pluginManagement {
@@ -44,7 +38,7 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-        mavenLocal() // For local development
+        // mavenLocal() // Optional: for local development
     }
 }
 
@@ -56,12 +50,12 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
-        mavenLocal() // For local development
+        // mavenLocal() // Optional: for local development
     }
 }
 ```
 
-For internal `-SNAPSHOT` builds (retained for the **3 latest** versions/builds on dev Reposilite), add `http://ntcserver-macmini:8083/snapshots` over Tailscale (`isAllowInsecureProtocol = true`, or `https://reposilite.fediim.dev/snapshots` behind Cloudflare Access).
+For internal `-SNAPSHOT` builds (retained for the **3 latest** builds on dev Reposilite), use `https://reposilite.fediim.dev/snapshots` (behind Cloudflare Access).
 
 Alternatively, for `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
 
@@ -73,14 +67,14 @@ maven {
 }
 ```
 
-### 3. Enable Experimental Screenshot Test Suites (`gradle.properties`)
+### 2. Enable Experimental Screenshot Test Suites (`gradle.properties`)
 Add both Android Screenshot Test Suite flags (AGP 9.5+ integrates screenshot testing via native test suites; the standalone `com.android.compose.screenshot` plugin is no longer required):
 ```properties
 android.experimental.enableScreenshotTest=true
 android.experimental.testSuiteSupport=true
 ```
 
-### 4. Configure Version Catalog (`libs.versions.toml`)
+### 3. Configure Version Catalog (`libs.versions.toml`)
 Configure AGP 9.5+, the screenshot validation API/engine version, and the AutoShot plugin:
 ```toml
 [versions]
@@ -97,7 +91,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 fediim-autoshot = { id = "dev.fediim.plugin.autoshot", version = "1.0.0-alpha02" }
 ```
 
-### 5. Apply the Plugin
+### 4. Apply the Plugin
 
 **Module-level `build.gradle.kts`** (no root `com.android.compose.screenshot` plugin needed):
 ```kotlin
