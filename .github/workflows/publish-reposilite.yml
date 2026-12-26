@@ -1,0 +1,201 @@
+name: publish-reposilite
+
+# Publishes autoshot artifacts (root modules + build-logic Gradle plugin) to Reposilite:
+# - Prod (https://maven.fediim.dev/releases): on v* tags or workflow_dispatch (target=prod), non-SNAPSHOT only.
+# - Dev (https://reposilite.fediim.dev/snapshots): on push to main or workflow_dispatch (target=dev), -SNAPSHOT only.
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target Reposilite environment
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+      version:
+        description: Optional version override (must end with -SNAPSHOT for dev, must NOT for prod)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-reposilite-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish-prod:
+    name: Publish release to Reposilite (prod)
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.target == 'prod')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate stable release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          ROOT_VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+          PLUGIN_VERSION="$(grep -E '^VERSION_NAME=' build-logic/gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+          if [[ -z "$INPUT_VERSION" && "$ROOT_VERSION" != "$PLUGIN_VERSION" ]]; then
+            echo "::error::VERSION_NAME mismatch between gradle.properties ($ROOT_VERSION) and build-logic/gradle.properties ($PLUGIN_VERSION)"
+            exit 1
+          fi
+          TARGET_VERSION="${INPUT_VERSION:-$ROOT_VERSION}"
+          if [[ "$TARGET_VERSION" == *-SNAPSHOT ]]; then
+            echo "::error::Production Reposilite accepts only non-SNAPSHOT releases (got '$TARGET_VERSION')"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$TARGET_VERSION" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match release version $TARGET_VERSION"
+            exit 1
+          fi
+          echo "value=$TARGET_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Validated production Reposilite release version: $TARGET_VERSION"
+
+      - name: Publish to Reposilite (prod)
+        env:
+          REPOSILITE_URL: ${{ vars.REPOSILITE_PROD_URL }}
+          REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_PROD_USERNAME }}
+          REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_PROD_TOKEN }}
+          ORG_GRADLE_PROJECT_VERSION_NAME: ${{ steps.version.outputs.value }}
+        run: |
+          if [[ -z "${REPOSILITE_URL:-}" || -z "${REPOSILITE_USERNAME:-}" || -z "${REPOSILITE_TOKEN:-}" ]]; then
+            echo "::error::REPOSILITE_PROD_URL / REPOSILITE_PROD_USERNAME / REPOSILITE_PROD_TOKEN must be configured"
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew publishAllPublicationsToReposiliteRepository :build-logic:autoshot-plugin:publishAllPublicationsToReposiliteRepository --no-configuration-cache --no-daemon --console=plain
+
+  publish-dev:
+    name: Publish dev SNAPSHOT to Reposilite (dev)
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'dev'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve dev -SNAPSHOT version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ -n "$INPUT_VERSION" ]]; then
+            if [[ "$INPUT_VERSION" != *-SNAPSHOT ]]; then
+              echo "::error::Dev Reposilite accepts only -SNAPSHOT versions (got '$INPUT_VERSION')"
+              exit 1
+            fi
+            DEV_VERSION="$INPUT_VERSION"
+          else
+            PROP_VERSION="$(grep -E '^VERSION_NAME=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+            if [[ "$PROP_VERSION" == *-SNAPSHOT ]]; then
+              DEV_VERSION="$PROP_VERSION"
+            else
+              DEV_VERSION="${PROP_VERSION}-SNAPSHOT"
+            fi
+          fi
+          echo "value=$DEV_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Publishing dev SNAPSHOT version: $DEV_VERSION"
+
+      - name: Publish to Reposilite (dev via Cloudflare Access proxy)
+        env:
+          TARGET_REPOSILITE_URL: ${{ vars.REPOSILITE_DEV_URL }}
+          REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_DEV_USERNAME }}
+          REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_DEV_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          ORG_GRADLE_PROJECT_VERSION_NAME: ${{ steps.version.outputs.value }}
+        run: |
+          if [[ -z "${TARGET_REPOSILITE_URL:-}" || -z "${REPOSILITE_USERNAME:-}" || -z "${REPOSILITE_TOKEN:-}" || -z "${CF_ACCESS_CLIENT_ID:-}" || -z "${CF_ACCESS_CLIENT_SECRET:-}" ]]; then
+            echo "::error::REPOSILITE_DEV_* and CF_ACCESS_CLIENT_* secrets/variables must be configured"
+            exit 1
+          fi
+
+          cat <<'PYEOF' > /tmp/cf_access_proxy.py
+          import http.client, http.server, os, urllib.parse
+
+          TARGET = urllib.parse.urlparse(os.environ["TARGET_REPOSILITE_URL"])
+          CF_ID = os.environ["CF_ACCESS_CLIENT_ID"]
+          CF_SECRET = os.environ["CF_ACCESS_CLIENT_SECRET"]
+          HOP = {"host", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade"}
+
+          class Handler(http.server.BaseHTTPRequestHandler):
+              protocol_version = "HTTP/1.1"
+              def log_message(self, fmt, *args):
+                  pass
+              def _proxy(self):
+                  length = int(self.headers.get("Content-Length", "0") or "0")
+                  body = self.rfile.read(length) if length > 0 else None
+                  headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
+                  headers["Host"] = TARGET.netloc
+                  headers["CF-Access-Client-Id"] = CF_ID
+                  headers["CF-Access-Client-Secret"] = CF_SECRET
+                  if body is not None:
+                      headers["Content-Length"] = str(len(body))
+                  conn_cls = http.client.HTTPSConnection if TARGET.scheme == "https" else http.client.HTTPConnection
+                  conn = conn_cls(TARGET.hostname, TARGET.port or (443 if TARGET.scheme == "https" else 80), timeout=120)
+                  try:
+                      conn.request(self.command, self.path, body=body, headers=headers)
+                      resp = conn.getresponse()
+                      data = resp.read()
+                      self.send_response(resp.status, resp.reason)
+                      for k, v in resp.getheaders():
+                          if k.lower() not in HOP and k.lower() != "content-length":
+                              self.send_header(k, v)
+                      self.send_header("Content-Length", str(len(data)))
+                      self.end_headers()
+                      if self.command != "HEAD":
+                          self.wfile.write(data)
+                  finally:
+                      conn.close()
+              do_GET = do_HEAD = do_PUT = do_POST = do_DELETE = _proxy
+
+          server = http.server.ThreadingHTTPServer(("127.0.0.1", 18083), Handler)
+          server.serve_forever()
+          PYEOF
+
+          python3 /tmp/cf_access_proxy.py &
+          PROXY_PID=$!
+          trap 'kill "$PROXY_PID" 2>/dev/null || true; rm -f /tmp/cf_access_proxy.py' EXIT
+          sleep 1
+
+          export REPOSILITE_URL="http://127.0.0.1:18083"
+          chmod +x gradlew
+          ./gradlew publishAllPublicationsToReposiliteRepository :build-logic:autoshot-plugin:publishAllPublicationsToReposiliteRepository --no-configuration-cache --no-daemon --console=plain
