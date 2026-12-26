@@ -2,7 +2,7 @@ name: publish-reposilite
 
 # Publishes autoshot artifacts (root modules + build-logic Gradle plugin) to Reposilite:
 # - Prod (https://maven.fediim.dev/releases): on v* tags or workflow_dispatch (target=prod), non-SNAPSHOT only.
-# - Dev (https://reposilite.fediim.dev/snapshots): on push to main or workflow_dispatch (target=dev), -SNAPSHOT only.
+# - Dev (internal snapshot registry via REPOSILITE_DEV_URL): on push to main or workflow_dispatch (target=dev), -SNAPSHOT only.
 on:
   push:
     branches:
