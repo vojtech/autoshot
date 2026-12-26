@@ -30,11 +30,17 @@ make publish-all
 ```
 
 ### 2. Configure Plugin Repositories (`settings.gradle.kts`)
-Released versions (`dev.fediim:*`) publish to **Maven Central** (`mavenCentral()`, no credentials required). For `-SNAPSHOT` builds or local development, you can also include GitHub Packages or `mavenLocal()`:
+Released versions (`dev.fediim:*`) publish to **Fediim Reposilite** (`https://maven.fediim.dev/releases`, public read, no credentials required) and **Maven Central** (`mavenCentral()`). Add the public Reposilite repository to both `pluginManagement` and `dependencyResolutionManagement`:
 
 ```kotlin
 pluginManagement {
     repositories {
+        maven("https://maven.fediim.dev/releases") {
+            content {
+                includeGroup("dev.fediim")
+                includeGroup("dev.fediim.plugin.autoshot")
+            }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -45,6 +51,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven("https://maven.fediim.dev/releases") {
+            content { includeGroup("dev.fediim") }
+        }
         google()
         mavenCentral()
         mavenLocal() // For local development
@@ -52,7 +61,9 @@ dependencyResolutionManagement {
 }
 ```
 
-For `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
+For internal `-SNAPSHOT` builds (retained for the **3 latest** versions/builds on dev Reposilite), add `http://ntcserver-macmini:8083/snapshots` over Tailscale (`isAllowInsecureProtocol = true`, or `https://reposilite.fediim.dev/snapshots` behind Cloudflare Access).
+
+Alternatively, for `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
 
 ```kotlin
 maven {
@@ -267,6 +278,9 @@ make publish-reposilite
 ```
 
 ### CI Publishing Workflows
+- **Reposilite (`.github/workflows/publish-reposilite.yml`)**: Dedicated pipeline independent of Maven Central.
+  - **Prod (`https://maven.fediim.dev/releases`)**: Triggered on `v*` tags or `workflow_dispatch` (`target=prod`). Publishes non-SNAPSHOT releases only.
+  - **Dev (`https://reposilite.fediim.dev/snapshots`)**: Triggered on `push` to `main` or `workflow_dispatch` (`target=dev`). Publishes `-SNAPSHOT` builds only (3-version retention on dev Reposilite).
 - **Releases (`.github/workflows/publish-release.yml`)**: Triggered on `v<VERSION_NAME>` tags (or `workflow_dispatch`). Verifies formatting, tests, and POM metadata, then publishes signed releases to **Maven Central** (gated by the `maven-central` GitHub environment), mirrors to **GitHub Packages** and optionally **Reposilite**, creates the GitHub Release, and updates `Formula/autoshot.rb`.
 - **Snapshots (`.github/workflows/publish-snapshot.yml`)**: Manual `workflow_dispatch` on `main` when `VERSION_NAME` ends in `-SNAPSHOT`. Publishes unsigned snapshots to **GitHub Packages** and optionally **Reposilite**.
 
