@@ -55,9 +55,7 @@ dependencyResolutionManagement {
 }
 ```
 
-For internal `-SNAPSHOT` builds (retained for the **3 latest** builds on dev Reposilite), use `https://reposilite.fediim.dev/snapshots` (behind Cloudflare Access).
-
-Alternatively, for `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
+For `-SNAPSHOT` builds hosted on GitHub Packages (`https://maven.pkg.github.com/fediim-dev/autoshot`), supply credentials via `ORG_GRADLE_PROJECT_GitHubPackagesUsername` and `ORG_GRADLE_PROJECT_GitHubPackagesPassword` (`read:packages` scope):
 
 ```kotlin
 maven {
@@ -262,21 +260,16 @@ All published artifacts share the `dev.fediim` Maven group (`fediim.dev` namespa
 | KSP & CLI Processor | `dev.fediim:autoshot-processor:<VERSION_NAME>` |
 | Gradle Plugin | `dev.fediim:autoshot-plugin:<VERSION_NAME>` (plugin ID `dev.fediim.plugin.autoshot`) |
 
-### Local & Reposilite Publishing
+### Local Publishing
 ```bash
 # Publish all artifacts to mavenLocal (~/.m2)
 make publish-local
-
-# Publish to Reposilite (uses REPOSILITE_URL / REPOSILITE_USERNAME / REPOSILITE_TOKEN)
-make publish-reposilite
 ```
 
 ### CI Publishing Workflows
-- **Reposilite (`.github/workflows/publish-reposilite.yml`)**: Dedicated pipeline independent of Maven Central.
-  - **Prod (`https://maven.fediim.dev/releases`)**: Triggered on `v*` tags or `workflow_dispatch` (`target=prod`). Publishes non-SNAPSHOT releases only.
-  - **Dev (`https://reposilite.fediim.dev/snapshots`)**: Triggered on `push` to `main` or `workflow_dispatch` (`target=dev`). Publishes `-SNAPSHOT` builds only (3-version retention on dev Reposilite).
-- **Releases (`.github/workflows/publish-release.yml`)**: Triggered on `v<VERSION_NAME>` tags (or `workflow_dispatch`). Verifies formatting, tests, and POM metadata, then publishes signed releases to **Maven Central** (gated by the `maven-central` GitHub environment), mirrors to **GitHub Packages** and optionally **Reposilite**, creates the GitHub Release, and updates `Formula/autoshot.rb`.
-- **Snapshots (`.github/workflows/publish-snapshot.yml`)**: Manual `workflow_dispatch` on `main` when `VERSION_NAME` ends in `-SNAPSHOT`. Publishes unsigned snapshots to **GitHub Packages** and optionally **Reposilite**.
+- **Fediim Maven (`https://maven.fediim.dev/releases`)**: Triggered on `v*` tags (or `workflow_dispatch`) to publish non-SNAPSHOT releases to `https://maven.fediim.dev/releases`.
+- **Releases (`.github/workflows/publish-release.yml`)**: Triggered on `v<VERSION_NAME>` tags (or `workflow_dispatch`). Verifies formatting, tests, and POM metadata, then publishes signed releases to **Maven Central** (gated by the `maven-central` GitHub environment), mirrors to **GitHub Packages**, creates the GitHub Release, and updates `Formula/autoshot.rb`.
+- **Snapshots (`.github/workflows/publish-snapshot.yml`)**: Manual `workflow_dispatch` on `main` when `VERSION_NAME` ends in `-SNAPSHOT`. Publishes unsigned snapshots to **GitHub Packages**.
 
 Configure the following secrets in the `maven-central` GitHub environment (same convention as `anysdui-kmp`):
 - `MAVEN_CENTRAL_USERNAME` / `MAVEN_CENTRAL_PASSWORD`
